@@ -23,8 +23,16 @@ def test_create_and_get_note(client):
     assert client.get(f"/notes/{note_id}").get_json()["text"] == "hello"
 
 
+def test_create_note_requires_text(client):
+    assert client.post("/notes", json={}).status_code == 400
+
+
 def test_search(client):
     client.post("/notes", json={"text": "buy milk"})
     client.post("/notes", json={"text": "call mom"})
     r = client.get("/notes?q=milk")
     assert [n["text"] for n in r.get_json()] == ["buy milk"]
+
+
+def test_missing_note(client):
+    assert client.get("/notes/999").status_code == 404
