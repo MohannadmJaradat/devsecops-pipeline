@@ -15,3 +15,16 @@ def test_health(client):
     assert r.status_code == 200
     assert r.get_json() == {"status": "ok"}
 
+
+def test_create_and_get_note(client):
+    r = client.post("/notes", json={"text": "hello"})
+    assert r.status_code == 201
+    note_id = r.get_json()["id"]
+    assert client.get(f"/notes/{note_id}").get_json()["text"] == "hello"
+
+
+def test_search(client):
+    client.post("/notes", json={"text": "buy milk"})
+    client.post("/notes", json={"text": "call mom"})
+    r = client.get("/notes?q=milk")
+    assert [n["text"] for n in r.get_json()] == ["buy milk"]
