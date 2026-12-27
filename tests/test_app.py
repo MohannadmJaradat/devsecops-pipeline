@@ -36,3 +36,11 @@ def test_search(client):
 
 def test_missing_note(client):
     assert client.get("/notes/999").status_code == 404
+
+
+def test_list_all_notes(client):
+    client.post("/notes", json={"text": "first"})
+    client.post("/notes", json={"text": "second"})
+    r = client.get("/notes")
+    assert r.status_code == 200
+    assert [n["text"] for n in r.get_json()] == ["first", "second"]
