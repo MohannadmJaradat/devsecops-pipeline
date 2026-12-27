@@ -1,0 +1,58 @@
+name: security-pipeline
+
+on:
+  pull_request:
+    branches: [main]      # every PR into main
+  push:
+    branches: [main]      # and after merge, to scan main itself
+
+# Least privilege: the token can only READ the repo unless a job asks for more
+permissions:
+  contents: read
+
+# If you push again to the same PR, cancel the old run instead of running both
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Unit tests + coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip                     # cache downloads between runs
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run tests (fail if coverage < 80%)
+        run: pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-fail-under=80
+
+      - name: Keep the coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write               # gitleaks comments on the PR line that leaked
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0                 # full history: a secret in an OLD commit still counts
+
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
