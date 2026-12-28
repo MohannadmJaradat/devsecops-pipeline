@@ -79,3 +79,7 @@ jobs:
 
       - name: Scan and wait for the quality gate
         uses: SonarSource/sonarqube-scan-action@v9
+        with:
+          # SHA-256 repo: JGit (inside the scanner) can't walk history for blame.
+          # PRs work (only changed files are blamed); on pushes to main, skip SCM.
+          args: ${{ github.event_name == 'push' && '-Dsonar.scm.disabled=true' || '' }}
